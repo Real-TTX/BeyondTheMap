@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#070e19">
+  <title>Beyond the Map · MatGame</title>
+  <link rel="icon" href="img/compass.svg">
+  <link rel="preload" as="image" href="img/cover.png" fetchpriority="high">
+  <link rel="stylesheet" href="game.css">
+  <script defer src="vendor/plate.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="storage.js"></script>
+  <script defer src="actors.js"></script>
+  <script defer src="relics.js"></script>
+  <script defer src="chart.js"></script>
+  <script defer src="world.js"></script>
+  <script defer src="landscape.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="play.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M9 5V3h6v2M5 12V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4m-13-1h12l2 3v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6zM4 15h16m-10 0v2h4v-2"/></symbol>
+    <symbol id="atlas" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="controller" viewBox="0 0 24 24"><path d="M8 6h8c3 0 4 2 5 7l1 4c0 3-3 3-5 1l-2-2H9l-2 2c-2 2-5 2-5-1l1-4c1-5 2-7 5-7ZM6 11h4m-2-2v4m7-1h.1m2-2h.1"/></symbol>
+    <symbol id="jump" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7m-7-6v14m-7 2h14"/></symbol>
+    <symbol id="ok" viewBox="0 0 24 24"><path d="M20 5v10H4m6-6-6 6 6 6"/></symbol>
+  </defs></svg>
+  <main id="stage" aria-label="Beyond the Map">
+    <canvas id="ground" width="1280" height="720" aria-hidden="true"></canvas>
+    <canvas id="scene" width="1280" height="720" aria-label="Spielwelt mit Jules"></canvas>
+    <section id="title">
+      <div id="sparks"></div>
+      <a class="portal glass" href="/"><svg><use href="#back"/></svg>MatGame</a>
+      <div class="tools">
+        <button data-do="sound" class="glass" aria-label="Ton"><svg><use href="#sound"/></svg></button>
+        <button data-do="fullscreen" class="glass" aria-label="Vollbild"><svg><use href="#expand"/></svg></button>
+      </div>
+      <div class="mark">
+        <div class="crest" aria-hidden="true"><i></i><img alt="" src="img/compass.svg"><i></i></div>
+        <h1>Beyond<span>the Map</span></h1>
+        <div class="rule"></div>
+        <button id="begin" class="primary" data-do="begin" disabled>Welt wird geladen …</button>
+        <button id="fresh" class="link" data-do="new" hidden>Neues Spiel</button>
+        <button data-do="help" class="link"><svg><use href="#controller"/></svg>Steuerung</button>
+      </div>
+      <div class="dedication">Für Julian</div>
+      <div id="error" role="alert" hidden>Die Spielwelt konnte nicht geladen werden. <button data-do="reload">Erneut versuchen</button></div>
+    </section>
+    <section id="hud" hidden>
+      <div id="zone"><strong id="place"></strong><small id="plane"></small></div>
+      <div class="tools">
+        <button data-do="inventory" class="glass" title="Inventar (I)" aria-label="Inventar"><svg><use href="#bag"/></svg><kbd>I</kbd></button>
+        <button data-do="map" class="glass" title="Karte (M)" aria-label="Karte"><svg><use href="#atlas"/></svg><kbd>M</kbd></button>
+        <button data-do="pause" class="glass" title="Pause (Esc)" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+        <button class="watch" data-do="shift" title="Welt wechseln (Q)" aria-label="Welt wechseln"><canvas data-item="compass"></canvas><kbd>Q</kbd></button>
+      </div>
+      <div id="pockets">
+        <button data-do="primary" title="Hauptwaffe (J)" aria-label="Hauptwaffe"><canvas id="held" data-item="sword"></canvas><kbd>J</kbd></button>
+        <button data-do="heal" title="Heiltrank (H)" aria-label="Heiltrank trinken"><canvas id="tonic" data-item="potion"></canvas><kbd>H</kbd></button>
+      </div>
+      <div id="notice" role="status" hidden></div>
+      <button id="action" data-do="act" hidden><kbd>E</kbd><span></span></button>
+      <div id="touch">
+        <div id="stick" aria-label="Laufen"><div></div></div>
+        <button data-do="jump" aria-label="Springen"><svg><use href="#jump"/></svg></button>
+        <button data-do="secondary" aria-label="Zweitwaffe"><canvas id="other" data-item="bow"></canvas></button>
+        <button data-do="primary" aria-label="Angreifen"><canvas id="attack" data-item="sword"></canvas></button>
+        <button data-do="act" aria-label="Interagieren"><svg><use href="#ok"/></svg></button>
+      </div>
+    </section>
+    <section id="overlay" hidden>
+      <div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+        <button id="close" class="glass" data-do="back" aria-label="Schließen"><svg><use href="#cross"/></svg></button>
+        <h2 id="heading"></h2>
+        <div id="body"></div>
+      </div>
+    </section>
+    <noscript>Bitte aktiviere JavaScript, um zu spielen.</noscript>
+  </main>
+  <div class="rotate">Im Querformat siehst du das ganze Dorf größer.</div>
+</body></html>

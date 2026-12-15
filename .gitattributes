@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+src/BeyondTheMap.Module/wwwroot/vendor/plate.js -diff -whitespace linguist-generated=true

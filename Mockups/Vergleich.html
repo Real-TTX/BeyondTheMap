@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beyond the Map · Zwei Welten</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --gold: #f0d7a1;
+      --edge: #65573e;
+      --space: clamp(10px, 1.55vmin, 22px);
+      background: #0a1016;
+      color: #eee7d7;
+      font: 15px system-ui, sans-serif;
+    }
+    * { box-sizing: border-box }
+    [hidden] { display: none !important }
+    body {
+      margin: 0;
+      padding: var(--space);
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: var(--space);
+    }
+    header, h1, .modes, button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    header { gap: 12px; flex-wrap: wrap; justify-content: space-between }
+    h1 {
+      margin: 0;
+      gap: 10px;
+      font: normal clamp(21px, 2.1vw, 29px) Georgia, serif;
+      letter-spacing: .035em;
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    h1 svg { width: 1.2em; height: 1.2em; stroke-width: 1; color: var(--gold) }
+    .modes {
+      padding: 3px;
+      background: #101923;
+      border: 1px solid #2a3541;
+      border-radius: 9px;
+    }
+    button {
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 0 clamp(9px, 1.2vw, 22px);
+      min-height: 36px;
+      background: transparent;
+      color: #bdc9d4;
+      font: 500 14px system-ui, sans-serif;
+      cursor: pointer;
+    }
+    button:hover { color: white; background: #1c2834 }
+    button[aria-pressed="true"] { border-color: var(--edge); color: var(--gold); background: #29251f }
+    button:focus-visible, .scene:focus-within { outline: 2px solid var(--gold); outline-offset: 3px }
+    main { display: grid; place-items: center; container-type: size }
+    .scene {
+      --ratio: 1.7777778;
+      --cut: 57%;
+      position: relative;
+      width: 100%;
+      width: min(100cqw, calc(100cqh * var(--ratio)));
+      aspect-ratio: var(--ratio);
+      box-shadow: 0 0 0 1px #ffffff20;
+      user-select: none;
+    }
+    img, input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+    img { object-fit: contain; pointer-events: none }
+    #day { clip-path: inset(0 calc(100% - var(--cut)) 0 0) }
+    .divider {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .divider::before {
+      content: "";
+      position: absolute;
+      left: var(--cut);
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      transform: translateX(-50%);
+      background: var(--gold);
+      box-shadow: 0 0 4px #000b;
+    }
+    .divider svg {
+      position: absolute;
+      left: var(--cut);
+      top: 78%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+      padding: 5px;
+      border: 2px solid;
+      border-radius: 50%;
+      background: #0d1924;
+      color: var(--gold);
+      box-shadow: 0 2px 6px #0008;
+    }
+    input {
+      opacity: 0;
+      appearance: none;
+      cursor: ew-resize;
+      touch-action: pan-y;
+    }
+    input::-webkit-slider-thumb { appearance: none; width: 1px; height: 1px }
+    input::-moz-range-thumb { width: 1px; height: 1px; border: 0 }
+    @media (max-width: 700px) {
+      header { justify-content: center }
+      .modes { width: min(100%, 430px) }
+      button { flex: 1; padding: 0 3px; min-height: 40px; font-size: 13px; gap: 4px }
+    }
+    @media (max-width: 380px) { button svg { display: none } }
+    @media (max-height: 490px) {
+      :root { --space: 6px }
+      h1 { display: none }
+      header { justify-content: center }
+      button { min-height: 32px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11"/>
+        <path d="M16 1l3 12 12 3-12 3-3 12-3-12-12-3 12-3z" fill="#0a1016"/>
+        <path d="M16 1v15l3-3zM31 16H16l3 3zM16 31V16l-3 3zM1 16h15l-3-3z" fill="currentColor"/>
+      </svg>
+      Beyond the Map
+    </h1>
+    <div class="modes" role="group" aria-label="Ansicht">
+      <button type="button" data-mode="day" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.5"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+        </svg>
+        Vorderwelt
+      </button>
+      <button type="button" data-mode="split" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2v20M8 5H3v14h5m8-14h5v14h-5"/>
+        </svg>
+        Vergleich
+      </button>
+      <button type="button" data-mode="echo" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.8 14.2A9.1 9.1 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11zM17 3v6m-3-3h6"/>
+        </svg>
+        Echowelt
+      </button>
+    </div>
+  </header>
+  <main>
+    <div class="scene">
+      <img id="echo" src="Echowelt.png" alt="Jules im Dorf der Echowelt">
+      <img id="day" src="Vorderwelt.png" alt="Jules im Dorf der Vorderwelt">
+      <div class="divider" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5m8-10 5 5-5 5"/></svg>
+      </div>
+      <input type="range" min="0" max="100" step="0.1" value="57"
+        aria-label="Anteil der Vorderwelt links im Bild"
+        title="Trennlinie ziehen oder mit den Pfeiltasten verschieben">
+    </div>
+    <p role="alert" hidden>Bitte Vorderwelt.png und Echowelt.png im selben Ordner wie Vergleich.html ablegen.</p>
+  </main>
+  <script>
+    const scene = document.querySelector('.scene');
+    const divider = document.querySelector('.divider');
+    const slider = document.querySelector('input');
+    const buttons = document.querySelectorAll('button');
+    const day = document.querySelector('#day');
+    const echo = document.querySelector('#echo');
+
+    function fitImage() {
+      if (day.naturalWidth) {
+        scene.style.setProperty('--ratio', day.naturalWidth / day.naturalHeight);
+      }
+    }
+    day.addEventListener('load', fitImage);
+    fitImage();
+    window.addEventListener('load', () => {
+      if (!day.naturalWidth || !echo.naturalWidth) {
+        scene.hidden = true;
+        document.querySelector('[role="alert"]').hidden = false;
+      }
+    });
+
+    function showSplit() {
+      scene.style.setProperty('--cut', slider.value + '%');
+      slider.setAttribute('aria-valuetext', slider.valueAsNumber.toLocaleString('de-DE') + ' Prozent Vorderwelt');
+    }
+    slider.addEventListener('input', showSplit);
+    showSplit();
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const mode = button.dataset.mode;
+        for (const option of buttons) {
+          option.setAttribute('aria-pressed', String(option === button));
+        }
+        slider.hidden = divider.hidden = mode !== 'split';
+        day.hidden = mode === 'echo';
+        echo.hidden = mode === 'day';
+        if (mode === 'split') {
+          showSplit();
+        } else {
+          scene.style.setProperty('--cut', mode === 'day' ? '100%' : '0%');
+        }
+      });
+    }
+  </script>
+</body>
+</html>

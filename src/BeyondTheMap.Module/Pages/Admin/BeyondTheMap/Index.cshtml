@@ -1,0 +1,28 @@
+@page "/Admin/BeyondTheMap"
+@model BeyondTheMap.Module.Pages.AdventureModel
+@{
+    ViewData["Title"] = "Beyond the Map";
+    ViewData["Crumbs"] = new List<(string, string?)> { ("Administration", "/Admin"), ("Beyond the Map", null) };
+    var milestones = new[] { "Noch kein Ring", "Ein Ring", "Zwei Ringe", "Drei Ringe", "Kartograf besiegt" };
+}
+@section TopActions {
+    <a class="mat-btn mat-btn--secondary" href="/beyondthemap/">@Ui.Icon("play")<span>Zum Spiel</span></a>
+}
+
+<section class="mat-card">
+    <div class="mat-card__head"><h2 class="mat-card__title">Spielfortschritt</h2></div>
+    <div class="mat-card__body"><p class="mat-muted">Pro MatGame-Konto zählt der aktuelle Spielstand. Lokale Spielstände ohne Anmeldung bleiben auf dem Gerät.</p></div>
+    <md-table caption="Gespeicherte Abenteuer nach Spielfortschritt">
+        <thead><tr><th scope="col">Level</th><th scope="col">Fortschritt</th><th scope="col">Konten</th></tr></thead>
+        <tbody>
+            @for (var index = 0; index < milestones.Length; index++)
+            {
+                <tr>
+                    <td data-label="Level">@(index + 1)</td>
+                    <th scope="row" data-label="Fortschritt">@milestones[index]</th>
+                    <td data-label="Konten">@Model.Counts[index]</td>
+                </tr>
+            }
+        </tbody>
+    </md-table>
+</section>
