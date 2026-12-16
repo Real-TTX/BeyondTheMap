@@ -20,23 +20,140 @@ const World = (() => {
     };
     const platforms = (room,t) => (layouts[room]||[]).map(([x,y,w,phase=-1,travel=0],i) =>
         ({x:x+travel*Math.sin(t*1.6+i),y,w,phase,travel,i}));
-    function inside(x,y,boxes) {
-        return boxes.some(([a,b,c,d]) => x>=a && y>=b && x<=c && y<=d);
+    // Trace the ground at Jules' feet. Each closed contour toggles the floor, so
+    // the well can cut a hole in the square and the mill can become an island.
+    function floor(...contours){
+        return contours.flatMap(points=>points.map(([x,y],i)=>{
+            const [bx,by]=points[(i+1)%points.length],dx=bx-x,dy=by-y;
+            return {x,y,bx,by,dx,dy,length2:dx*dx+dy*dy};
+        }));
     }
-    function walk(room,echo,x,y) {
-        if(room==='village') {
-            if (inside(x,y,[[344,318,770,447],[234,385,525,450],[85,403,330,450],
-                [504,390,719,503],[537,460,682,557],[570,492,655,604],[587,570,655,706],
-                [425,261,477,330],[459,155,507,285],[478,136,722,184],[545,39,680,145],
-                [720,190,782,328],[776,219,800,285],[740,384,839,447],
-                [978,383,1061,447],[970,348,1043,392],[1038,365,1070,391]])) return true;
-            if (x>=838 && x<=981 && y>=393 && y<=447) return !echo;
-            if (echo && x>=576 && x<=663 && y>=275 && y<=325) return true;
-            return false;
+    const north=[
+        [604,46],[665,46],[704,87],[751,115],[746,128],[728,146],[726,175],
+        [748,202],[775,218],[810,226],[806,258],[790,286],[755,329],
+        [742,361],[748,383],[777,396]
+    ];
+    const mill=[
+        [950,396],[963,381],[955,360],[970,351],[989,361],[1006,351],
+        [1007,329],[1021,329],[1022,354],[1041,370],[1036,390],[1048,414],[1047,430]
+    ];
+    const quay=[
+        [783,430],[750,444],[709,457],[683,489],[691,513],[676,544],
+        [650,581],[648,622],[662,669],[683,706],[588,706],[576,651],
+        [562,606],[535,580],[487,568],[449,578],[420,563],[398,585],
+        [389,653],[352,653],[369,580],[337,550],[311,528],[331,506],
+        [315,478],[285,458],[249,455],[228,468],[179,447],[138,441],
+        [120,423],[81,419],[62,391],[28,368],[19,330],[19,184],[43,199]
+    ];
+    const market=[
+        [40,253],[46,307],[70,348],[113,386],[159,405],[211,407],
+        [248,397],[277,397],[301,378],[337,362],[334,328],[321,304],
+        [330,289],[358,289],[380,311],[418,312],[448,307],[476,283],
+        [478,255],[464,230],[473,207],[515,182],[539,152],[533,129],
+        [512,109],[548,86],[586,66]
+    ];
+    const ruins=[
+        [44,260],[48,327],[84,367],[112,388],[171,401],[212,394],
+        [247,377],[299,372],[324,352],[372,345],[400,332],[398,320],
+        [363,304],[332,295],[337,281],[355,282],[401,299],[439,315],
+        [463,299],[462,259],[448,233],[451,202],[490,184],[538,159],
+        [537,131],[512,110],[548,86],[586,66]
+    ];
+    const rim=[
+        [617,166],[666,172],[694,185],[720,205],[737,233],
+        [739,263],[714,290],[679,304]
+    ];
+    const flowers=[[562,304],[520,285],[500,252],[499,220],[529,191],[567,172]];
+    const grounds={
+        village:floor([...north,...mill,...quay,...market],
+            [...rim,[646,312],[595,312],...flowers]),
+        'village-e':floor(
+            [...north,[831,396],[843,406],[841,423],[814,430],...quay,...ruins],
+            [...mill,[970,430],[953,410]],
+            [...rim,[654,304],[647,273],[617,267],[589,271],[582,304],...flowers]),
+        forest:floor([
+            [600,177],[682,177],[713,213],[772,229],[889,222],[982,206],
+            [1068,224],[1113,250],[1129,313],[1165,373],[1160,415],[1135,472],
+            [1139,537],[1106,608],[1034,627],[928,648],[785,650],[709,640],
+            [691,702],[578,702],[543,650],[445,647],[315,634],[211,623],
+            [181,562],[148,538],[112,483],[123,442],[102,385],[119,344],
+            [155,306],[141,269],[198,226],[294,215],[410,228],[554,216]
+        ]),
+        boss:floor([
+            [584,165],[695,165],[713,194],[825,183],[1003,193],[1149,219],
+            [1137,270],[1183,341],[1176,373],[1146,409],[1190,502],[1177,534],
+            [1139,580],[1056,611],[966,639],[797,639],[740,607],[695,633],
+            [690,702],[591,702],[585,631],[547,607],[471,638],[263,637],
+            [174,606],[107,546],[95,505],[126,405],[94,354],[138,272],
+            [131,228],[249,195],[465,186],[565,194]
+        ])
+    };
+    const ground=(room,echo)=>grounds[room==='village'?key(room,echo):room];
+    function onFloor(edges,x,y){
+        let inside=false;
+        for(const e of edges){
+            // Count a vertex once at most. Keep contact with an edge walkable
+            // even after projecting a floating-point position onto that edge.
+            if((e.y>y)!==(e.by>y) && x<e.x+(y-e.y)*e.dx/e.dy)inside=!inside;
+            if((x-e.x)*(x-e.bx)<=1e-6 && (y-e.y)*(y-e.by)<=1e-6 &&
+                Math.abs((x-e.x)*e.dy-(y-e.y)*e.dx)<1e-6)return true;
         }
-        if(room==='forest') return inside(x,y,[[146,238,1134,593],[199,212,1086,248],[560,171,725,238],[548,588,711,699],[254,584,1029,627]]);
-        if(room==='boss') return inside(x,y,[[148,201,1132,599],[193,593,1080,620],[565,611,712,690],[600,169,710,203]]);
-        return false;
+        return inside;
+    }
+    function walk(room,echo,x,y){
+        const edges=ground(room,echo);
+        return !!edges && onFloor(edges,x,y);
+    }
+    function nearestEdge(edges,x,y,limit,from){
+        let best=null, best2=limit*limit;
+        for(const e of edges){
+            let lo=0,hi=1;
+            if(from){
+                // Restrict the projection to the segment within one stride.
+                // At a bend, the closest point on the *next* edge can be just
+                // beyond that radius; clipping keeps the player sliding.
+                const dx=from.x-e.x,dy=from.y-e.y;
+                const span2=limit*limit*e.length2-(dx*e.dy-dy*e.dx)**2;
+                if(span2<0)continue;
+                const span=Math.sqrt(span2),center=dx*e.dx+dy*e.dy;
+                lo=Math.max(0,(center-span)/e.length2);
+                hi=Math.min(1,(center+span)/e.length2);
+                if(lo>hi)continue;
+            }
+            const t=clamp(((x-e.x)*e.dx+(y-e.y)*e.dy)/e.length2,lo,hi);
+            const px=e.x+t*e.dx,py=e.y+t*e.dy,d2=(px-x)**2+(py-y)**2;
+            if(d2<best2){best2=d2;best={x:px,y:py}}
+        }
+        return best;
+    }
+    function move(edges,p,dx,dy){
+        const distance=Math.hypot(dx,dy);
+        if(!distance)return;
+        // Slide along the contour instead of dropping an entire axis of input.
+        // Small steps also prevent cutting through a corner in a slow frame.
+        const steps=Math.ceil(distance/4),stride=distance/steps;
+        for(let i=0;i<steps;i++){
+            const x=p.x+dx/steps,y=p.y+dy/steps;
+            if(onFloor(edges,x,y)){p.x=x;p.y=y;continue}
+            const hit=nearestEdge(edges,x,y,stride+1e-6,p);
+            if(!hit)break;
+            p.x=hit.x;p.y=hit.y;
+        }
+    }
+    // Ease a hit backwards over a few frames. Use the same walls as normal
+    // movement and leave the controls active throughout the recoil.
+    function push(actor,dx,dy,distance){
+        const scale=distance/Math.max(1,Math.hypot(dx,dy));
+        actor.recoil={x:dx*scale,y:dy*scale,left:1};
+    }
+    function recoil(edges,actor,dt){
+        const r=actor.recoil;
+        if(!r)return;
+        const remaining=Math.max(0,r.left-dt/.14);
+        const step=r.left**2-remaining**2;
+        move(edges,actor,r.x*step,r.y*step);
+        r.left=remaining;
+        if(!remaining)actor.recoil=null;
     }
     const start = () => ({v:1,room:'village',echo:false,rings:[false,false,false],won:false,
         visited:['village'],hp:5,potion:1,pearl:0,seals:[false,false],x:622,y:444,
@@ -59,8 +176,10 @@ const World = (() => {
         if(layouts[s.room]){
             const p=platforms(s.room,0)[raw.checkpoint];
             if(p?.phase===-1) s.checkpoint=p.i;
-        }else if(Number.isFinite(raw.x)&&Number.isFinite(raw.y)&&walk(s.room,s.echo,raw.x,raw.y)){
-            s.x=raw.x;s.y=raw.y;
+        }else if(Number.isFinite(raw.x)&&Number.isFinite(raw.y)){
+            // Older saves can be a few steps outside today's path or on a prop.
+            if(walk(s.room,s.echo,raw.x,raw.y)){s.x=raw.x;s.y=raw.y}
+            else Object.assign(s,nearestEdge(ground(s.room,s.echo),raw.x,raw.y,64));
         }
         return s;
     }
@@ -104,7 +223,7 @@ const World = (() => {
             this.plats=platforms(room,this.t);
             this.shots=[];this.foes=[];this.cool=0;this.nextStep=0;
             this.visit();
-            Object.assign(p,{x,y,dir:this.side?'right':'down',moving:false,ground:-1,vy:0,grace:0,jumps:0,buffer:0,inv:1.35,attack:0,cool:0});
+            Object.assign(p,{x,y,dir:this.side?'right':'down',moving:false,ground:-1,vy:0,grace:0,jumps:0,buffer:0,inv:1.35,attack:0,cool:0,hurt:0,recoil:null});
             if(this.side){
                 this.respawn();
                 if(!s.rings[this.target]){
@@ -122,7 +241,7 @@ const World = (() => {
             }else if(room==='boss'){
                 s.echo=false;this.visit();
                 p.x=640;p.y=552;p.dir='up';
-                if(!s.won)this.spawn('boss',640,270,18,-1);
+                if(!s.won)this.spawn('boss',640,288,36,-1);
             }
             if(!initial){
                 this.emit('room',room);this.sound('door');
@@ -130,7 +249,9 @@ const World = (() => {
             }
         }
         spawn(kind,x,y,hp,phase){
-            this.foes.push({kind,x,y,hp,max:hp,phase,ox:x,oy:y,age:0,flash:0,cool:1.7,layer:0,dir:'down',attack:0,stun:0});
+            this.foes.push({kind,x,y,hp,max:hp,phase,ox:x,oy:y,age:0,flash:0,
+                cool:kind==='boss'?.52:1,layer:0,stage:1,dir:'down',attack:0,stun:0,dash:0,
+                pattern:kind==='guard'?'slash':'ink',windup:0,windupMax:0,angles:[]});
         }
         active(obj){return obj.phase===-1 || obj.phase===Number(this.s.echo)}
         respawn(){
@@ -205,10 +326,10 @@ const World = (() => {
             if(!here){this.note(this.goal());return}
             switch(here.id){
                 case 'well':
-                    if(!s.echo)return this.say('Jules',['Der Kompass zittert. Im Wasser sehe ich Stufen, die hier gar nicht sein dürften …','Ich wechsle mit dem Kompass [Q] in die Echowelt. Vielleicht finde ich dort einen Weg hinunter.'],'compass');
+                    if(!s.echo)return this.say('Jules',['Eine Treppe? Gestern konnte ich hier noch den Grund sehen.','Der Kompass wird warm. Ob ich die Stufen in der Echowelt betreten kann?'],'compass');
                     if(!s.visited.includes('well-e')){
                         this.enter('well',true);
-                        this.say('Die Stimme im Brunnen',['Jules, der Kartograf löscht unser Dorf aus seinem Atlas. Nur drei Ringe können es retten. Einer liegt hier, einer unter der Mühle und einer im Sternenhain.'],'compass');
+                        this.say('Die Stimme im Brunnen',['Jules! Schau auf deine Karte. Wo unser Dorf war, ist schon ein Loch im Papier.','Der Kartograf radiert uns aus. Die drei Ringe können ihn aufhalten. Den ersten bewache ich hier unten.'],'compass');
                     }else this.enter('well',true);
                     break;
                 case 'market':
@@ -306,11 +427,19 @@ const World = (() => {
             if(f.kind==='boss'&&f.layer!==Number(this.s.echo)){
                 this.sound('blocked');this.note('Wechsle die Welt, um seinen Schild zu durchbrechen.');return;
             }
-            f.hp-=f.kind==='boss'?Math.min(dmg,2):dmg;f.flash=.12;f.stun=.19;
+            f.hp-=f.kind==='boss'?Math.min(dmg,2):dmg;f.flash=.14;
+            if(f.kind!=='boss' && !this.side){
+                // A well-timed hit interrupts ordinary foes, never the boss.
+                f.stun=.22;f.windup=0;f.cool=Math.max(f.cool,.25);
+                push(f,f.x-this.p.x,f.y-this.p.y,23);
+            }
             this.burst(f.x,f.y-43,'#ffecb3',9);this.sound('hit');
-            if(f.kind==='boss' && f.hp>0 && f.hp<=18-(f.stage||1)*6){
-                f.stage=(f.stage||1)+1;f.layer=1-f.layer;
-                f.age+=Math.PI/.95;f.x=1280-f.x;f.cool=.72;this.shots=[];this.sound('boss');
+            if(f.kind==='boss' && f.hp>0 && f.hp<=f.max*(3-f.stage)/3){
+                f.stage++;f.layer=1-f.layer;
+                f.age=f.x<640?Math.PI/2:-Math.PI/2;
+                f.x=640+Math.sin(f.age)*300;f.y=f.oy;
+                f.windup=f.dash=f.attack=0;f.cool=.65;this.shots=[];this.sound('boss');
+                this.burst(f.x,f.y-67,f.layer?'#86fffc':'#ffce69',24);
                 this.note(f.layer?'Er flieht in die Echowelt!':'Folge ihm in die Vorderwelt!');
             }
             if(f.hp>0)return;
@@ -321,10 +450,14 @@ const World = (() => {
                 this.sound('win');this.emit('won');
             }else if(this.s.room==='forest'&&!this.foes.some(e=>this.active(e)))this.note(this.goal());
         }
-        hurt(fall=false){
+        hurt(fall=false,source=null){
             const s=this.s,p=this.p;
             if(!fall&&p.inv>0)return;
-            s.hp--;p.inv=1.35;this.sound('hurt');this.emit('hurt');
+            s.hp--;p.inv=1.35;p.hurt=.18;this.sound('hurt');this.emit('hurt');
+            if(source&&!this.side){
+                push(p,source.vx??p.x-source.x,source.vy??p.y-source.y,18);
+                this.burst(p.x,p.y-this.stepHeight*.42,'#ff9887',9);
+            }
             if(s.hp<=0){
                 s.hp=this.life;s.potion=1;
                 this.enter('village',false,622,444);
@@ -359,34 +492,70 @@ const World = (() => {
             }
             if(p.y>775)this.hurt(true);
         }
+        prepare(f){
+            // Lock in targets here, not at release. The renderer uses the same
+            // directions as the projectiles, so a last-second dodge is reliable.
+            const p=this.p,boss=f.kind==='boss';
+            const aim=Math.atan2(p.y-this.stepHeight*.42-(f.y-foeHeight(f)*.42),p.x-f.x);
+            f.windup=f.windupMax=boss?[0,.8,.72,.65][f.stage]:f.kind==='guard'?.48:.6;
+            if(f.pattern==='slash')return;
+            if(!boss)f.angles=[aim];
+            else if(f.stage===1)f.angles=[aim-.53,aim,aim+.53];
+            else {
+                const spokes=f.stage===2?5:8;
+                f.angles=Array.from({length:spokes},(_,i)=>aim+i*Math.PI*2/spokes);
+            }
+        }
+        release(f){
+            f.attack=.26;
+            if(f.pattern==='slash'){
+                f.cool=.92;
+                if(dist(f,this.p)<=92)this.hurt(false,f);
+            }else{
+                const boss=f.kind==='boss';
+                for(const a of f.angles)this.ink(f,a,boss?190+f.stage*11:195);
+                f.cool=boss?1.7-f.stage*.15:1.98;
+                if(boss){f.dash=.63;this.sound('boss')}
+            }
+        }
         ai(dt){
-            const p=this.p,s=this.s;
+            const p=this.p,s=this.s,room=s.room;
             for(const f of this.foes){
+                if(s.room!==room)return;
                 if(!this.active(f))continue;
-                f.flash=Math.max(0,f.flash-dt);f.stun-=dt;f.age+=dt;f.cool-=dt;
-                const d=dist(f,p)||1;
+                f.flash=Math.max(0,f.flash-dt);f.attack=Math.max(0,f.attack-dt);
+                f.stun-=dt;f.cool-=dt;
+                if(this.side){
+                    f.age+=dt;
+                    f.x=f.ox+Math.sin(f.age*1.9)*55;f.y=f.oy+Math.sin(f.age*2.7)*25;
+                    if(dist(f,p)<54)this.hurt();
+                    continue;
+                }
+                const edges=ground(s.room,s.echo);
+                recoil(edges,f,dt);
+                if(f.stun>0||f.attack>0)continue;
+                if(f.windup>0){
+                    f.windup=Math.max(0,f.windup-dt);
+                    if(!f.windup)this.release(f);
+                    continue;
+                }
                 f.dir=f.x>p.x?'left':'right';
                 if(f.kind==='boss'){
-                    f.x=640+Math.sin(f.age*.95)*305;
-                    f.y=305+Math.sin(f.age*1.55)*70;
-                    if(f.cool<0){
-                        const n=f.hp<=6?9:6;
-                        for(let i=0;i<n;i++)this.ink(f,i*Math.PI*2/n+f.age*.7,155);
-                        this.ink(f,Math.atan2(p.y-48-(f.y-68),p.x-f.x),262);
-                        f.cool=f.hp<=6?1.82:2.4;this.sound('boss');
+                    // Briefly sweep across the arena after each volley, leaving
+                    // Jules a still target during both the warning and recovery.
+                    f.age+=dt*(f.dash>0?3.5:.66+.08*f.stage);
+                    f.dash=Math.max(0,f.dash-dt);
+                    f.x=640+Math.sin(f.age)*300;
+                    f.y=f.oy+Math.sin(f.age*2)*74;
+                    if(f.cool<=0)this.prepare(f);
+                }else{
+                    const d=dist(f,p),ranged=f.kind==='ink',reach=ranged?230:68;
+                    if(d>reach){
+                        const step=Math.min(d-reach,(ranged?88:112)*dt)/d;
+                        move(edges,f,(p.x-f.x)*step,(p.y-f.y)*step);
                     }
-                } else if(this.side){
-                    f.x=f.ox+Math.sin(f.age*1.9)*55;f.y=f.oy+Math.sin(f.age*2.7)*25;
-                } else if(f.stun<=0){
-                    const ranged=f.kind==='ink';
-                    const step=(ranged?88:98)*dt/d;
-                    if(d>(ranged?230:12)){f.x+=(p.x-f.x)*step;f.y+=(p.y-f.y)*step}
-                    if(ranged&&f.cool<=0){
-                        this.ink(f,Math.atan2(p.y-47-(f.y-35),p.x-f.x),195);
-                        f.cool=2.6;
-                    }
+                    if(f.cool<=0&&(ranged||dist(f,p)<=reach+1))this.prepare(f);
                 }
-                if(dist(f,p)<(f.kind==='boss'?71:54)&&f.stun<=0)this.hurt();
             }
             for(const b of this.shots){
                 b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
@@ -394,7 +563,7 @@ const World = (() => {
                     for(const f of this.foes)if(this.active(f)&&Math.hypot(f.x-b.x,f.y-foeHeight(f)*.40-b.y)<(f.kind==='boss'?70:40)){
                         b.life=0;this.damage(f,1+Number(s.rings[1]));break;
                     }
-                }else if(Math.hypot(p.x-b.x,p.y-this.stepHeight*.42-b.y)<33){b.life=0;this.hurt()}
+                }else if(Math.hypot(p.x-b.x,p.y-this.stepHeight*.42-b.y)<33){b.life=0;this.hurt(false,b)}
             }
             this.shots=this.shots.filter(b=>b.life>0);
         }
@@ -405,6 +574,7 @@ const World = (() => {
             const p=this.p,s=this.s;
             this.t+=dt;s.time+=dt;
             this.cool-=dt;p.inv-=dt;p.attack=Math.max(0,p.attack-dt);p.cool-=dt;
+            p.hurt=Math.max(0,p.hurt-dt);
             if(this.side)dy=0;
             const len=Math.max(1,Math.hypot(dx,dy));
             dx/=len;dy/=len;
@@ -413,8 +583,9 @@ const World = (() => {
             if(this.side)this.moveSide(dt,dx);
             else{
                 const speed=(s.room==='village'?253:304)*dt;
-                if(walk(s.room,s.echo,p.x+dx*speed,p.y))p.x+=dx*speed;
-                if(walk(s.room,s.echo,p.x,p.y+dy*speed))p.y+=dy*speed;
+                const edges=ground(s.room,s.echo);
+                move(edges,p,dx*speed,dy*speed);
+                recoil(edges,p,dt);
             }
             p.moving=Math.abs(x-p.x)+Math.abs(y-p.y)>.05;
             this.nextStep-=dt;

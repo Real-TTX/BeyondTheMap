@@ -49,12 +49,25 @@ class Landscape {
                         col+=vec3(.11,.18,.16)*smoothstep(1.37,1.96,w+a);
                     }
                     col=tint(col,realm);
+                    if(area<2.){
+                        // Moving canopy shade and light through high openings.
+                        float canopy=.5+.24*sin(at.y*17.+clock*.43+sin(at.x*14.))
+                                      +.26*sin(at.x*22.+clock*.37+sin(at.y*28.+clock*.29));
+                        float shade=smoothstep(.15,.83,canopy);
+                        float beam=sin((at.x+.32*at.y)*31.+clock*.15)+.37*sin((at.x+.32*at.y)*79.-clock*.27);
+                        vec3 shaft=mix(vec3(.092,.066,.027),vec3(.025,.051,.098),realm);
+                        col+=shaft*(.35+smoothstep(.46,1.28,beam))*(1.-at.y)*shade;
+                        col*=.94+.07*shade;
+                    }
+                    vec2 corners=(st-.5)*vec2(1.09,.92);
+                    col*=1.-.19*smoothstep(.34,.72,length(corners));
                     if(radius<1600.){
                         float d=distance(vec2(st.x*1280.,(1.-st.y)*720.),vec2(px,py))-radius;
                         if(d>-18.){
                             vec3 old=tint(texture2D(before,uv).rgb,1.-realm);
                             col=mix(col,old,smoothstep(-18.,13.,d));
-                            col+=vec3(.34,.85,.85)*(1.-smoothstep(0.,21.,abs(d)));
+                            vec3 edge=mix(vec3(1.,.75,.31),vec3(.27,.87,1.),realm);
+                            col+=edge*(.5*(1.-smoothstep(0.,55.,abs(d)))+.35*(1.-smoothstep(0.,6.,abs(d))));
                         }
                     }
                     gl_FragColor=vec4(col,1.);
@@ -88,13 +101,13 @@ class Landscape {
             u.scroll.value=scroll;u.radius.value=shift?.radius??1700;u.px.value=shift?.x||0;u.py.value=shift?.y||0;
             this.renderer.render(this.scene,this.camera);
         }else{
-            function layer(id,blue){
+            const layer=(id,blue)=>{
                 const pic=this.images[id];
                 const w=pic.naturalWidth;
                 const crop=g.side?w*.12:0;
                 c.drawImage(pic,crop*scroll,0,w-crop,pic.naturalHeight,0,0,1280,720);
                 if(!dual && blue){c.fillStyle='#3917b556';c.fillRect(0,0,1280,720)}
-            }
+            };
             if(shift){
                 layer(old,!echo);c.save();c.beginPath();c.arc(shift.x,shift.y,shift.radius,0,Math.PI*2);c.clip();
             }

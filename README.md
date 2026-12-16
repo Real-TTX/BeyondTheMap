@@ -4,7 +4,7 @@ Ein kurzes Einzelspieler-Abenteuer für Julian, als Spielmodul für [MatGame](ht
 
 ## Spielen
 
-[Im lokalen MatGame starten](http://localhost:2770/beyondthemap/) oder im [Portal](http://localhost:2770/) das Spiel auswählen. Ohne Anmeldung speichert der Browser den Fortschritt auf diesem Gerät. Mit Anmeldung verwendet das Spiel einen eigenen Speicherplatz je MatGame-Konto. Beim Wechsel der Anmeldeart bleiben beide Speicherplätze getrennt. Im Pausenmenü steht der Speicherstatus. In den Sprungpassagen setzt das Spiel am letzten festen Steg fort, im Endkampf am Anfang der Begegnung.
+[Im Portal spielen](https://games.matcloud.info/beyondthemap/) oder [im lokalen MatGame starten](http://localhost:2770/beyondthemap/). Ohne Anmeldung speichert der Browser den Fortschritt auf diesem Gerät. Mit Anmeldung verwendet das Spiel einen eigenen Speicherplatz je MatGame-Konto. Beim Wechsel der Anmeldeart bleiben beide Speicherplätze getrennt. Im Pausenmenü steht der Speicherstatus. In den Sprungpassagen setzt das Spiel am letzten festen Steg fort, im Endkampf am Anfang der Begegnung.
 
 Für einen schnellen lokalen Test ohne Server lässt sich [index.html](src/BeyondTheMap.Module/wwwroot/index.html) direkt öffnen. Dabei verwendet das Spiel die Canvas-Variante. Das Verhalten des Browsers beim Speichern unter einem Dateipfad kann abweichen.
 
@@ -54,5 +54,5 @@ Wenn nur die beiden Repositories MatGame und BeyondTheMap vorliegen, lässt sich
 * `npm test` im Ordner BeyondTheMap führt die Tests für den Spielablauf und den lokalen und synchronisierten Speicher aus. Die Tests setzen Node.js 24 voraus.
 * `npm ci` und `npm run build` erzeugen bei Änderungen an den Abhängigkeiten das lokale Three.js-Bundle und die Schriftdateien in `wwwroot/vendor`. Lizenzen liegen daneben.
 * `world.js` enthält Simulation, Gebiete, Dialoge und Regeln. `play.js` verbindet Bedienung, Menüs und Speicherdienst. Die Spiellogik läuft in festen Zeitschritten von 1/120 Sekunde.
-* `landscape.js` zeichnet die Umgebung mit einer orthografischen Three.js-Kamera. `scene.js`, `actors.js` und `relics.js` zeichnen bewegliche Figuren, die Spielobjekte und Effekte. `chart.js` zeichnet nur bereits besuchte Orte der gewählten Welt. Die Musik und Geräusche erzeugt `sound.js` im Browser.
-* Die Hintergrundgrafiken und das Titelmotiv entstanden mit dem integrierten ImageGen-Werkzeug. Die genauen Bildbeschreibungen stehen in [Bildprompts.txt](Bildprompts.txt), die beiden frühen Bildentwürfe in [Mockups](Mockups/).
+* `landscape.js` zeichnet die Umgebung mit einer orthografischen Three.js-Kamera. `jules.js` animiert Jules mit Haaren und Schal. `scene.js` fügt die Figuren aus `actors.js`, die Objekte aus `relics.js`, die Tiere und Effekte aus `atmosphere.js` und die Stege aus `passages.js` zusammen. `chart.js` zeichnet nur bereits besuchte Orte der gewählten Welt. Die Musik und Geräusche erzeugt `sound.js` im Browser.
+* Die Hintergrundgrafiken, das Titelmotiv und die Dialogporträts entstanden mit dem integrierten ImageGen-Werkzeug. Die genauen Bildbeschreibungen stehen in [Bildprompts.txt](Bildprompts.txt), die beiden frühen Bildentwürfe in [Mockups](Mockups/).

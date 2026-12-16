@@ -29,6 +29,17 @@ function walk(game, x, y) {
     }
 }
 
+// Unlike the axis-by-axis keyboard helper, follow a route using analog inputs.
+function follow(g, ...points) {
+    for (const [x, y] of points) {
+        for (let frame = 0; Math.hypot(x - g.p.x, y - g.p.y) > 3; frame++) {
+            assert.ok(frame < 200, `Stuck in ${g.scene} approaching ${x},${y}`);
+            g.tick(dt, x - g.p.x, y - g.p.y);
+            assert.ok(World.walk(g.s.room, g.s.echo, g.p.x, g.p.y));
+        }
+    }
+}
+
 function interact(game, id) {
     assert.equal(game.near()?.id, id, `${game.scene} near (${game.p.x},${game.p.y}): ${game.goal()}`);
     game.act();
@@ -124,6 +135,7 @@ test('Jules can finish the adventure through both platform levels and all three 
     assert.equal(g.scene, 'boss');
     g.equip('sword');
     const phases = [];
+    const volleys = new Map(), started = g.t;
     for (let frame = 0; g.boss; frame++) {
         assert.ok(frame < 60 * 45, 'Final encounter did not end');
         const boss = g.boss;
@@ -145,9 +157,18 @@ test('Jules can finish the adventure through both platform levels and all three 
         if (g.s.hp <= 2 && g.s.potion) g.heal();
         const dx = boss.x - g.p.x, dy = boss.y - g.p.y;
         if (Math.hypot(dx, dy) < 140 && g.p.cool <= 0) g.strike();
-        if (g.boss) g.tick(dt, dx, dy + 85);
+        if (g.boss) {
+            const windingUp = boss.windup > 0;
+            g.tick(dt, dx, dy + 85);
+            if (windingUp && boss.attack > 0) {
+                volleys.set(boss.stage, boss.angles.length);
+                assert.ok(boss.windupMax >= .6);
+            }
+        }
     }
     assert.deepEqual(phases, [0, 1, 0]);
+    assert.deepEqual([...volleys], [[1, 3], [2, 5], [3, 8]]);
+    assert.ok(g.t - started >= 8, 'Holding attack should leave time for all three phases');
     assert.equal(g.s.won, true);
     assert.equal(g.scene, 'village');
     assert.equal(events.filter(e => e.name === 'won').length, 1);
@@ -184,6 +205,86 @@ test('World switches cannot strand Jules on a destroyed bridge or inside the fou
     walk(g, 1006, 410);
     interact(g, 'mill');
     assert.equal(g.scene, 'mill');
+});
+
+test('Both villages have continuous paths around the well, to the quay stairs and west alley', () => {
+    for (const echo of [false, true]) {
+        const { game: g } = play();
+        if (echo) g.shift();
+        follow(g, [522, 326], [491, 290], [488, 226], [517, 180], [554, 150],
+            [621, 96], [688, 155], [718, 190], [755, 222], [756, 266], [704, 318], [620, 416]);
+        follow(g, [406, 416], [379, 532], [386, 579], [375, 641],
+            [380, 568], [367, 470], [367, 414], [108, 414], [52, 358], [31, 315], [31, 214]);
+        for (const [x, y] of [[615, 226], [242, 325], [430, 599], [278, 491], [859, 326], [1135, 365]]) {
+            assert.equal(World.walk('village', echo, x, y), false, `Obstacle at ${x},${y}`);
+        }
+    }
+});
+
+test('Diagonal input is normalized and the sloped bridge entrance guides Jules across at different frame rates', () => {
+    for (const fps of [30, 60, 120]) {
+        const { game: g } = play(), { game: diagonal } = play();
+        for (let frame = 0; frame < 3 * fps; frame++) {
+            g.tick(1 / fps, 1, 0);
+            if (frame < fps / 5) diagonal.tick(1 / fps, 1, -1);
+        }
+        assert.ok(Math.abs(Math.hypot(diagonal.p.x - 622, diagonal.p.y - 444) - 253 / 5) < .01);
+        assert.equal(g.near()?.id, 'mill');
+        g.shift();
+        interact(g, 'ruin');
+        for (let frame = 0; frame < fps; frame++) g.tick(1 / fps, -1, 0);
+        assert.ok(g.p.x >= 950);
+        g.shift();
+        walk(g, 620, 415);
+        assert.equal(g.scene, 'village');
+    }
+});
+
+test('An old save on the former mill path returns to the nearest shore with its progress intact', () => {
+    const saved = { ...play().game.snapshot(), x: 1060, y: 446, echo: true, pearl: 1 };
+    const { game: g } = play(saved);
+    assert.ok(World.walk('village', true, g.p.x, g.p.y));
+    assert.ok(Math.hypot(g.p.x - saved.x, g.p.y - saved.y) < 30);
+    assert.equal(g.s.pearl, 1);
+    g.shift();
+    walk(g, 1008, 411);
+    interact(g, 'mill');
+});
+
+test('Forest attacks lock their aim before firing and the sword interrupts a guard', () => {
+    const { game: g } = play();
+    walk(g, 620, 663);
+    interact(g, 'forest');
+    const ink = g.foes.find(f => g.active(f) && f.kind === 'ink');
+    const guard = g.foes.find(f => g.active(f) && f.kind === 'guard');
+    for (let frame = 0; !ink.windup; frame++) {
+        assert.ok(frame < 120);
+        g.tick(dt);
+    }
+    const aim = ink.angles[0], x = ink.x, y = ink.y;
+    assert.ok(ink.windup >= .5);
+    for (let frame = 0; ink.windup; frame++) {
+        assert.ok(frame < 60);
+        assert.equal(g.shots.length, 0);
+        g.tick(dt, 1, 0);
+        assert.equal(ink.x, x);
+        assert.equal(ink.y, y);
+    }
+    assert.equal(g.shots.length, 1);
+    assert.ok(Math.abs(Math.atan2(g.shots[0].vy, g.shots[0].vx) - aim) < 1e-6);
+    for (let frame = 0; !guard.windup; frame++) {
+        assert.ok(frame < 240);
+        g.tick(dt);
+    }
+    assert.equal(g.s.hp, g.life, 'The telegraphed shot can be dodged');
+    assert.equal(guard.pattern, 'slash');
+    assert.ok(guard.windup >= .4);
+    const before = Math.hypot(guard.x - g.p.x, guard.y - g.p.y);
+    g.strike();
+    assert.equal(guard.windup, 0);
+    assert.ok(guard.flash > 0 && guard.stun > 0);
+    for (let frame = 0; frame < 10; frame++) g.tick(dt);
+    assert.ok(Math.hypot(guard.x - g.p.x, guard.y - g.p.y) > before + 15);
 });
 
 test('The pearl quest grants a permanent extra heart only once, including after reload', () => {

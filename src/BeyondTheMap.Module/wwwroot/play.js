@@ -10,6 +10,48 @@
     let g,stage,saved,mode='title',speech,ready=false,previousMenu='title';
     let prev=performance.now(),accumulator=0,noticeLeft=0,refreshIn=0,lastPrompt='',lastZone='',lastHint='',seenAt=0;
     const step=1/120;
+    let vitals='',needleAngle=0,zoneLeft=0;
+    const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const faces={'Jules':'jules','Mara':'mara','Die Stimme im Brunnen':'spirit','Der Kartograf':'cartographer','Wieder am Brunnen':'jules'};
+    function updateLife(){
+        const s=g.s;
+        const key=[s.hp,g.life,...s.rings].join('/');
+        if(vitals===key)return;
+        const previous=vitals?vitals.split('/'):null;
+        vitals=key;
+        $('hearts').innerHTML=Array.from({length:g.life},(_,i)=>item('heart',i>=s.hp)).join('');
+        $('hearts').setAttribute('aria-label',s.hp+' von '+g.life+' Herzen');
+        $('rings').innerHTML=s.rings.map((found,i)=>item('ring'+i,!found)).join('');
+        $('rings').setAttribute('aria-label',g.progress+' von drei Ringen');
+        icons($('vitals'));
+        all('#rings canvas').forEach((el,i)=>el.classList.toggle('empty',!s.rings[i]));
+        if(previous){
+            all('#hearts canvas').forEach((el,i)=>{
+                if((i<s.hp)!==(i<+previous[0]))el.classList.add(i<s.hp?'gained':'lost');
+            });
+        }
+    }
+    function compass(){
+        const s=g.s, p=g.p;
+        let target;
+        if(s.room==='village')target=s.won?null:!s.rings[0]?[619,302]:!s.rings[1]?[1008,350]:[620,663];
+        if(g.side)target=s.rings[g.target]?[61,g.plats[0].y]:[g.chest().x,g.chest().y];
+        if(s.room==='forest'){
+            const index=s.seals[Number(s.echo)]?Number(!s.echo):Number(s.echo);
+            const seal=g.seal(index);
+            if(s.rings[2])target=g.progress===3?[640,190]:[630,669];
+            else target=s.seals.every(Boolean)?[640,378]:[seal.x,seal.y];
+        }
+        if(g.boss)target=[g.boss.x,g.boss.y];
+        const angle=target?Math.atan2(target[0]-p.x,p.y-target[1]):0;
+        const diff=angle-needleAngle;
+        needleAngle+=Math.atan2(Math.sin(diff),Math.cos(diff))*(reduceMotion?1:.155);
+        const turn=Math.round(needleAngle*180/Math.PI);
+        if(hud.dataset.direction!==String(turn)){
+            hud.dataset.direction=turn;
+            $('needle').style.transform='rotate('+turn+'deg)';
+        }
+    }
     const has=(...codes)=>codes.some(k=>keys.has(k));
     const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
     const item=(id,muted=false)=>'<canvas data-item="'+id+'" '+(muted?'data-muted="1"':'')+'></canvas>';
@@ -58,20 +100,30 @@
         if(g)Sound.scene(g.s.room,g.s.echo);
     }
     function instructions(message){
+        if(pad.buttons.length && !onTouch)return message
+            .replace('mit der Leertaste','mit A').replace('Q macht','RB macht')
+            .replaceAll('mit Q','mit RB').replace('Drücke H','Drücke LB').replace('Mit K','Mit Y');
         if(!onTouch)return message;
-        return message.replace('mit der Leertaste','mit dem Pfeil')
+        return message.replace('Springe mit der Leertaste nach rechts.','Halte den Kreis nach rechts und tippe auf ↑.')
             .replace('Q macht','Der Kompass macht').replaceAll('mit Q','mit dem Kompass')
             .replace('dem Kompass [Q]','dem Kompass').replace('Drücke H','Nutze den Trank im Inventar')
             .replace('Mit K verschießt du Lichtpfeile.', 'Tippe auf den Bogen für Lichtpfeile.');
     }
     function note(message,seconds=3.4){
-        $('notice').textContent=instructions(message);
+        const notice=$('notice');
+        const text=instructions(message);
+        notice.replaceChildren();
+        for(const word of text.split(/(\b(?:WASD|Leertaste|Q|E|H|J|K)\b)/)){
+            if(/^(?:WASD|Leertaste|Q|E|H|J|K)$/.test(word)){
+                const key=document.createElement('kbd');key.textContent=word;notice.append(key);
+            }else notice.append(word);
+        }
         $('notice').hidden=!message;
         noticeLeft=message?seconds:0;
     }
     function events(type,value){
         switch(type){
-            case 'fx':Sound.fx(value);break;
+            case 'fx':Sound.fx(value);if(value==='shoot'&&stage)stage.bowTime=.25;break;
             case 'save':saved=value;Journal.save(value);break;
             case 'note':note(value);break;
             case 'burst':stage.burst(value);break;
@@ -79,6 +131,8 @@
             case 'room':stage.room();lastZone='';note('');release();break;
             case 'hurt':stage.hurt=.55;break;
             case 'dialogue':
+                // Let Jules settle into his idle pose while the conversation is open.
+                g.p.moving=false;
                 // Room changes can send dialogue before the next animation frame.
                 if(stage.fade>0){stage.fade=0;stage.render(g,0);syncHud()}
                 speech={...value,i:0};dialogue();break;
@@ -87,7 +141,10 @@
     }
     function dialogue(){
         const {speaker,lines,i,icon:pic}=speech;
-        panel('dialogue',speaker,item(pic)+'<p id="words"></p><button id="more" data-do="next">'+(i+1===lines.length?'Schließen':'Weiter')+'  ›</button>');
+        overlay.classList.toggle('above',g.p.y>460);
+        const face=faces[speaker]?'<div class="portrait '+faces[speaker]+'" aria-hidden="true"></div>':item(pic);
+        const pages=lines.length>1?lines.map((_,n)=>'<i class="'+(n===i?'lit':'')+'"></i>').join(''):'';
+        panel('dialogue',speaker,face+'<p id="words"></p><button id="more" data-do="next">'+pages+'<span>'+(i+1===lines.length?'Schließen':'Weiter')+'</span></button>');
         $('words').textContent=instructions(lines[i]);
     }
     function next(){
@@ -99,10 +156,13 @@
         Sound.start();Sound.fx('select');
         if(!stage)stage=new Stage($('scene'),$('ground'),images);
         g=new World.Adventure(events,resume?saved:null);
-        stage.room();title.hidden=true;hud.hidden=false;close();lastZone=lastHint='';lastPrompt='';$('action').hidden=true;
+        stage.room();vitals='';title.hidden=true;hud.hidden=false;close();lastZone=lastHint='';lastPrompt='';$('action').hidden=true;
         Sound.scene(g.s.room,g.s.echo);refreshIn=10;
         if(!resume)g.save();
-        if(!resume)note(onTouch?'Das Dorf verblasst auf der Karte. Gehe mit dem linken Kreis zum Brunnen und tippe auf den Kompass.':'Das Dorf verblasst auf der Karte. Lauf mit WASD zum Brunnen und wechsle mit Q die Welt.',7);
+        if(!resume){
+            const move=onTouch?'Bewege den Kreis links.':pad.buttons.length?'Laufe mit dem linken Stick.':'Laufe mit WASD zum Brunnen.';
+            note('Jemand ruft nach dir! '+move,5);
+        }
         else note(g.goal(),4);
         syncHud();
     }
@@ -114,6 +174,8 @@
         $('begin').disabled=!ready;
         $('begin').textContent=saved?'Fortsetzen':'Spiel beginnen';
         $('fresh').hidden=!saved;
+        $('continueInfo').hidden=!saved;
+        if(saved)$('continueInfo').textContent=World.rooms[saved.room]+'  ·  '+(saved.echo?'Echowelt':'Vorderwelt')+'  ·  '+saved.rings.filter(Boolean).length+' / 3 Ringe';
     }
     function pause(){
         g.save();
@@ -201,34 +263,43 @@
             case 'primary':g.strike();break;
             case 'secondary':g.strike(other());break;
             case 'jump':g.side?g.jump():g.strike();break;
-            case 'act':g.act();break;
+            case 'act':interact();break;
             case 'hint':note(g.goal());break;
         }
     }
     function syncHud(){
         const s=g.s,near=g.near();
+        updateLife();compass();Sound.position?.(g.p.x-g.camera,g.p.y);
         if(lastZone!==g.scene){
-            lastZone=g.scene;hud.classList.toggle('echo',s.echo);
+            lastZone=g.scene;hud.classList.toggle('echo',s.echo);$('zone').hidden=!!g.boss;
+            zoneLeft=3.8;$('zone').classList.remove('settled');$('zone').setAttribute('role','status');
             $('place').textContent=s.room==='boss'?'Der Kartograf':World.rooms[s.room];
             $('plane').textContent=s.room==='boss'?'':plane();
             Sound.scene(s.room,s.echo);
             document.querySelector('#touch [data-do=jump]').hidden=!g.side;
             lastHint=g.goal();seenAt=g.t;
-            if(!noticeLeft&&mode==='play')note(lastHint,4.6);
+            if(!noticeLeft&&mode==='play'&&!near&&!g.boss)note(lastHint,3.8);
         }
         const label=near?.label||'';
         if(label!==lastPrompt){
             lastPrompt=label;$('action').hidden=!label;
+            if(near&&s.room==='village'){
+                note('');
+                if(near.id==='well'&&!s.echo&&!s.rings[0])note(onTouch?'Tippe auf den Kompass für die Echowelt.':'Wechsle mit Q in die Echowelt.',3.4);
+            }
             $('action').querySelector('span').textContent=label;
+            $('action').querySelector('kbd').textContent=pad.buttons.length?'B':'E';
         }
-        if(mode==='play'&&!noticeLeft&&g.t-seenAt>3){
+        if(mode==='play'&&!noticeLeft&&!near&&g.t-seenAt>3){
             const hint=g.goal();
-            if(lastHint!==hint||g.t-seenAt>25){lastHint=hint;seenAt=g.t;note(hint,4.6)}
+            if(lastHint!==hint){lastHint=hint;seenAt=g.t;note(hint,4.6)}
         }
         const cache=s.weapon+String(s.potion)+String(g.bow);
         if(hud.dataset.gear!==cache){
             hud.dataset.gear=cache;paint($('held'),s.weapon);paint($('tonic'),'potion',!s.potion);
-            paint($('other'),other());paint($('attack'),s.weapon);
+            $('secondary').hidden=!g.bow;
+            $('tonic').classList.toggle('empty',!s.potion);
+            paint($('reserve'),other());paint($('other'),other());paint($('attack'),s.weapon);
             document.querySelector('#touch [data-do=secondary]').hidden=!g.bow;
         }
     }
@@ -336,14 +407,53 @@
                 g.tick(step,dx,dy);accumulator-=step;
             }
             if(noticeLeft>0){noticeLeft=Math.max(0,noticeLeft-dt);if(!noticeLeft)$('notice').hidden=true}
+            if(zoneLeft>0){
+                zoneLeft-=dt;
+                if(zoneLeft<=0){$('zone').classList.add('settled');$('zone').removeAttribute('role')}
+            }
             refreshIn-=dt;
             if(refreshIn<=0){g.save();refreshIn=15}
             stage.render(g,dt);syncHud();
         }else{
             accumulator=0;
+            // Hair, water and wildlife stay in motion. Game time and enemies pause.
+            if(mode==='dialogue'&&!document.hidden)stage.render(g,dt);
             if(mode==='pause'&&$('status')?.textContent!==Journal.status())$('status').textContent=Journal.status();
         }
         requestAnimationFrame(frame);
+    }
+    // Decode the starting map first. Keep both versions ready for an instant shift.
+    const scenery={village:['village','village-e'],well:['well'],mill:['mill'],forest:['forest','forest-e'],boss:['boss']};
+    const loading=new Map();
+    function loadRoom(room,priority='high'){
+        if(!loading.has(room)){
+            const job=Promise.all(scenery[room].map(async id=>{
+                if(images[id])return;
+                const im=new Image();
+                im.fetchPriority=priority;
+                im.src='img/'+id+'.png';
+                await im.decode();
+                images[id]=im;
+            }));
+            loading.set(room,job);
+            job.catch(()=>loading.delete(room));
+        }
+        return loading.get(room);
+    }
+    async function interact(){
+        const id=g.near()?.id;
+        const dest=id==='vault'&&g.s.echo&&g.progress===3&&!g.s.won?'boss':
+            id==='retreat'?'forest':id==='well'&&!g.s.echo?null:id;
+        if(!Object.hasOwn(scenery,dest)||scenery[dest].every(key=>images[key]))return g.act();
+        panel('travel',World.rooms[dest],'<p role="status">Die Karte wird gezeichnet …</p>'+button('back','Zurück'));
+        const pending=body.firstElementChild;
+        try{
+            await loadRoom(dest);
+        }catch{
+            pending.textContent='Der Ort konnte nicht geladen werden. Geh zurück und versuche es noch einmal.';
+            return;
+        }
+        if(pending.isConnected){close();g.act()}
     }
     async function init(){
         for(let i=0;i<32;i++){
@@ -354,13 +464,19 @@
         if(location.protocol==='file:')document.querySelector('.portal')?.remove();
         try{Sound.enabled(localStorage.getItem('beyondthemap:audio')!=='false')}catch{}
         soundLabel();updateFullscreen();icons(hud);
-        const names=['village','village-e','forest','forest-e','well','mill','boss'];
-        const files=names.map(id=>{
-            const im=images[id]=new Image();
-            im.src='img/'+id+'.png';return im.decode();
+        const portrait=new Image();portrait.src='img/portraits.png';
+        let loaded=0;
+        const progress=()=>title.style.setProperty('--progress',String(++loaded/3));
+        const journal=Journal.load().then(async data=>{
+            saved=World.readSave(data);
+            if(saved)await loadRoom(saved.room);
         });
-        const [data]=await Promise.all([Journal.load(),...files]);
-        saved=World.readSave(data);ready=true;readyTitle();requestAnimationFrame(frame);
+        await Promise.all([journal,portrait.decode(),loadRoom('village')].map(p=>p.then(progress)));
+        ready=true;readyTitle();requestAnimationFrame(frame);
+        for(const room of Object.keys(scenery)){
+            // If prefetch fails, the entrance offers another attempt.
+            loadRoom(room,'low').catch(()=>{});
+        }
     }
     init().catch(error=>{console.error(error);$('error').hidden=false});
 })();

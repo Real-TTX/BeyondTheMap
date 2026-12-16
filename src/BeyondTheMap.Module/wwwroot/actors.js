@@ -3,11 +3,9 @@
 (() => {
     'use strict';
     const round = Math.round, sin = Math.sin, cos = Math.cos, pi = Math.PI;
-    const ink = 0x1d101c, brown = 0x562827, saddle = 0x93492b, hide = 0xcf7733;
+    const ink = 0x1d101c, brown = 0x562827, hide = 0xcf7733;
     const gold = 0xffc550, gleam = 0xfff3ab, ivory = 0xfffce3;
-    const skin = 0xffc18c, sun = 0xffdeac, shade = 0xdc7959, blush = 0xf9956d;
-    const umber = 0x713028, ochre = 0xb6531c, amber = 0xec8c19, honey = 0xffc32e;
-    const black = 0x221e2c, coal = 0x34303d, wool = 0x49444a, fold = 0x696068;
+    const ochre = 0xb6531c;
     const wine = 0x720f34, red = 0xd61538, cherry = 0xff3c35;
     const violet = 0x563583, purple = 0x8c4ac9, orchid = 0xe589ff;
     const abyss = 0x180f30, night = 0x281945, dusk = 0x38225d;
@@ -66,264 +64,6 @@
             line(ink, ...a, a[0], a[1]);
         }
         return { at, dot, box, line, oval, fill, part };
-    }
-
-    function hair(p, back, profile, blink, breeze) {
-        const { part, fill, line, box, dot, at } = p;
-        // Ragged tips behind the neck and the tufts above each ear.
-        part(ochre, -12,8, -16,12, -18,10, -17,15, -15,17, -17,19, -14,20,
-            -15,23, -11,22, -9,26, -5,25, 1,28, 8,25, 13,26, 12,24, 16,24,
-            15,21, 18,21, 16,18, 19,15, 16,16, 14,10);
-        fill(umber, -14,15, -12,20, -8,23, -5,21, 4,25, 14,19, 12,24,
-            10,23, 9,25, 2,26, -5,24, -9,25, -12,21, -15,22);
-        line(honey, -16,14, -14,16, -12,16);
-        line(amber, 12,18, 14,20, 16,20);
-        line(amber, -13,19, -14,20);
-        if (!back) {
-            // The profile is drawn looking right. Keep the fringe out of the eyes.
-            if (profile) {
-                part(skin, -6,9, 12,9, 14,14, 14,19, 16,20, 14,21, 13,25,
-                    10,27, 4,27, -2,25, -5,21);
-                fill(sun, 5,14, 12,13, 13,19, 12,22, 8,23, 4,20);
-                line(shade, 0,22, 3,25, 9,26, 11,25);
-                line(brown, 11,23, 13,23);
-            } else {
-                part(skin, -12,11, -7,7, 7,8, 11,16, 9,21, 6,25, 1,28,
-                    -5,28, -10,25, -12,22);
-                fill(sun, -11,14, 4,12, 6,18, 4,22, -5,24, -10,22);
-                line(shade, 8,18, 7,22, 4,25, 1,26, -5,27, -8,25);
-                line(brown, -5,24, -3,24);
-                dot(ivory, -4,21);
-                dot(shade, -5,22);
-            }
-            for (const x of profile ? [10] : [-9, 0]) {
-                const e = at(x, 0);
-                e.line(brown, -1,15, 0,14, 2,14);
-                if (blink) e.line(ink, -1,19, 2,19);
-                else {
-                    e.box(ivory, -1,17, 4,4);
-                    e.box(ink, 0,16, 2,5);
-                    e.box(ink, -1,16, 4,1);
-                    e.dot(sea, 1,20);
-                    e.dot(frost, 0,17);
-                }
-                e.box(blush, 0,22, 3,1);
-                e.dot(shade, 2,21);
-                e.dot(saddle, 0,22);
-            }
-            const ear = at(profile ? -2 : 9, 18, profile ? -1 : 1);
-            ear.part(skin, -1,0, 2,-2, 4,-1, 4,2, 1,5, -1,4);
-            ear.line(shade, 1,1, 2,0, 2,2, 0,3);
-            ear.line(skin, -1,0, -1,3);
-        }
-        const crown = profile ? at(0,0,-1) : p;
-        crown.part(amber, -15,15, -16,10, -14,7, -15,5, -13,3, -13,5, -10,5,
-            -7,3, -8,1, -5,0, -3,0, -5,2, 0,3, 5,3, 10,5, 14,9, 15,12,
-            17,14 + breeze, 18,12 + breeze, 18,15 + breeze, 16,17 + breeze,
-            12,16, 13,19, 9,16, 7,21, 5,16, 1,11, -1,16, -4,13,
-            -5,10, -8,14, -8,12, -11,16, -11,13, -13,17, -13,14);
-        crown.fill(honey, -14,10, -12,7, -6,4, -7,1, -4,1, -5,3, 2,4, 9,6,
-            12,9, 13,13, 10,11, 12,15, 7,12, 7,17, 4,12, 1,10, -1,12,
-            -4,9, -6,9, -10,12, -8,9, -13,13);
-        crown.fill(gleam, -13,9, -10,7, -4,5, 5,5, 9,7, 11,9, 7,8, 9,10,
-            5,9, 7,12, 2,8, -1,9, -4,7, -7,9, -6,7, -10,10, -9,8);
-        crown.line(ivory, -6,6, -2,6);
-        crown.line(ivory, 2,6, 4,7);
-        crown.line(ochre, -9,5, -6,5, -5,4);
-        crown.line(ochre, -3,3, 0,4);
-        crown.line(ochre, 7,14, 7,17);
-        crown.line(ochre, 13,13, 15,15, 17,15);
-        if (back || profile) {
-            const locks = profile ? at(0,0,-1) : p;
-            locks.fill(amber, -1,10, 4,10, 11,12, 13,17, 10,16, 13,22,
-                7,19, 9,23, 3,21, 1,24, -1,21);
-            locks.line(honey, 2,12, 4,16, 7,18);
-            locks.line(ochre, 8,14, 9,18, 11,20);
-            locks.line(ochre, 4,18, 5,21, 7,22);
-            locks.line(umber, 1,20, 2,23);
-            if (profile) {
-                locks.line(ink, 0,20, -1,20, -2,17, -2,13);
-                locks.line(honey, 0,13, 0,16);
-            } else {
-                fill(amber, -13,11, -3,9, 1,11, 2,21, 0,25, -5,21, -9,23,
-                    -8,20, -13,21, -11,16, -13,17);
-                line(honey, -8,12, -10,16, -12,18);
-                line(honey, -4,11, -4,16, -6,19);
-                line(ochre, -2,15, -2,20, 0,23);
-                line(ochre, -8,16, -9,19, -11,20);
-                line(ochre, -6,17, -7,21);
-                box(honey, -1,11, 2,4);
-            }
-        }
-    }
-
-    function scarf(p, phase, running) {
-        const end = running ? 40 : 35;
-        let last = 0;
-        for (let x = 5; x <= end; x++) {
-            const ratio = (x - 5) / (end - 5);
-            const y = round(ratio * (running ? -6 : 1) +
-                (1 + 3 * ratio) * sin(phase - x * 0.26) + (x > end - 4 ? x - end + 4 : 0));
-            const h = x > end - 5 ? end - x + 2 : 6;
-            p.box(ink, x, y - 1, 1, h + 2);
-            if (x < end) {
-                p.box(wine, x, y, 1, h);
-                p.box(red, x, y, 1, h - 2);
-                if (y <= last) p.dot(cherry, x, y);
-                if (y < last && h > 4) p.dot(wine, x, y + 3);
-            }
-            last = y;
-        }
-    }
-
-    function leg(p, step, lift, profile, back, rear) {
-        const x = step, y = 11 - lift;
-        p.part(rear ? shade : skin, -4,-1, 3,0, x + 3,y, x - 3,y);
-        p.line(shade, -3,4, x - 2,y - 2);
-        if (!rear) p.line(sun, 2,4, x + 2,y - 3);
-        p.part(black, -5,-3, 4,-3, 4,4, -4,5);
-        p.line(wool, -3,4, 2,3);
-        const b = p.at(x, y);
-        const toe = back ? 4 : profile ? 8 : 6;
-        b.part(brown, -5,-1, -3,0, 4,-1, 4,2, 3,3, 3,6, toe,8, toe,11,
-            toe - 1,12, -4,12, -4,8, -3,6, -4,3);
-        b.fill(rear ? brown : saddle, -4,0, 3,0, 3,2, 0,3, -4,2);
-        b.line(hide, -3,1, 0,1);
-        b.line(ink, -3,3, 0,4, 3,3);
-        b.line(ink, -3,10, toe - 1,10);
-        b.line(saddle, -2,11, toe - 2,11);
-        b.fill(rear ? brown : saddle, -2,7, 1,6, toe - 1,8, toe - 1,10, 0,9);
-        b.line(hide, 1,7, 3,7);
-        if (back) b.line(ink, -3,7, 3,7);
-    }
-
-    function satchel(p) {
-        p.part(brown, -6,-4, 4,-5, 6,-3, 6,4, 4,6, -4,6, -6,4);
-        p.fill(saddle, -5,-3, 3,-4, 4,4, -4,5);
-        p.part(hide, -6,-4, 4,-5, 5,-1, 3,1, -4,2, -6,1);
-        p.line(gold, -5,-3, 1,-4);
-        p.box(brown, -2,0, 4,4);
-        p.box(gold, -1,1, 2,2);
-        p.dot(gleam, -1,1);
-    }
-
-    function arm(p, dx, dy, raised, rear) {
-        const x = dx, y = dy;
-        p.part(rear ? shade : skin, -3,1, 2,0, x + 2,y, x - 2,y + 1);
-        p.line(shade, -2,3, x - 1,y);
-        p.part(black, -3,-2, 2,-4, 5,-1, 5,5, -3,6, -4,2);
-        p.fill(rear ? coal : wool, 0,-3, 3,0, 4,4, -2,5, -2,0);
-        p.line(fold, -2,4, 3,3);
-        if (!raised) {
-            p.oval(ink, x,y, 3,4);
-            p.oval(rear ? shade : skin, x,y, 2,3);
-            p.line(shade, x - 1,y + 2, x + 1,y + 1);
-            p.dot(brown, x - 1,y + 1);
-        }
-    }
-
-    function blade(p, angle, progress) {
-        const c = cos(angle), s = sin(angle);
-        function point(r, v = 0, a = angle) {
-            return [round(cos(a) * r - sin(a) * v), round(sin(a) * r + cos(a) * v)];
-        }
-        // Three diminishing bands along the path already swept by the tip.
-        for (let i = 0; i < Math.min(progress * 112, 62); i++) {
-            const a = angle - i * .023;
-            const thick = round(6 * (1 - i / 62));
-            for (let j = 0; j < thick; j++)
-                p.dot(j === 0 ? frost : j < 3 ? mint : sea, ...point(49 - j, 0, a));
-            if (i % 12 < 7) p.dot(ivory, ...point(53,0,a));
-        }
-        p.part(0x7797be, ...point(19,-3), ...point(43,-3), ...point(51),
-            ...point(43,3), ...point(19,3));
-        p.fill(frost, ...point(21,-2), ...point(43,-2), ...point(49), ...point(21));
-        p.line(sea, ...point(22), ...point(39));
-        p.line(ivory, ...point(26,2), ...point(42,2), ...point(49));
-        p.part(gold, ...point(22,-7), ...point(21,-2), ...point(24), ...point(21,2),
-            ...point(22,7), ...point(18,5), ...point(17,-5));
-        p.oval(deep, ...point(20), 2);
-        p.oval(mint, ...point(20), 1);
-        p.part(saddle, ...point(8,-2), ...point(17,-2), ...point(17,2), ...point(8,2));
-        p.oval(ink, ...point(8), 3);
-        p.oval(gold, ...point(8), 2);
-        const x = round(c * 14), y = round(s * 14);
-        p.oval(ink, x,y, 4);
-        p.oval(skin, x,y, 3);
-        p.line(shade, x - 2,y + 1, x + 1,y + 2);
-        p.line(sun, x - 1,y - 2, x + 1,y - 2);
-    }
-
-    function jules(p, dir, frame, moving, attack, air, blink) {
-        const profile = dir === 'right', back = dir === 'up';
-        const phase = frame * pi / 4;
-        const gait = moving ? sin(phase) : 0;
-        const reach = sin(attack * pi);
-        const bob = air ? -1 : attack ? round(2 * reach) : moving ? -round(2 * gait * gait) : frame >= 4 ? 1 : 0;
-        const torso = p.at(profile ? (air ? 3 : attack ? 3 : moving ? 2 : 0) : 0, bob);
-        const angle = (profile ? 0 : back ? -pi / 2 : pi / 2) + (attack - .5) * 2.65;
-        const pivot = torso.at(profile ? 4 : -4, 38);
-        // Keep a foot planted when walking. In the air one knee folds upwards.
-        for (const sign of [-1, 1]) {
-            const stride = sign * gait;
-            const lift = air ? (sign > 0 ? 8 : 3) : moving ? round(Math.max(0, -stride) * 5) : 0;
-            const step = profile ? round(air ? sign * 7 : stride * 9 + reach * sign * 5) : attack ? 2 : 0;
-            leg(p.at((profile ? 3 : 7) * sign, 54, profile ? 1 : sign),
-                step, lift, profile, back, profile && sign < 0);
-        }
-        if (attack && back) blade(pivot, angle, attack);
-        if (!back) scarf(torso.at(0,27, profile ? -1 : 1), phase, moving || air);
-        if (profile) arm(torso.at(4,36), round(gait * 9) + 2, air ? 5 : 14, false, true);
-
-        const t = torso.at(0,30, back ? -1 : 1);
-        const w = profile ? 8 : 11;
-        t.part(coal, -w,-1, -6,-3, 5,-3, w,0, w + 2,6, w - 2,13,
-            w,25, 4,27, 0,25, -2,27, -w,26, -w + 1,14, -w - 2,5);
-        t.fill(black, -w,6, -w + 3,8, -4,16, -3,20, -w + 1,24);
-        t.fill(black, w - 2,5, w - 5,12, w - 4,16, w - 2,17);
-        t.fill(wool, -6,2, 1,4, 4,3, 3,11, 5,15, 2,14, -1,8, -3,11);
-        t.line(wool, 0,21, -1,24);
-        t.line(black, 0,24, 2,21);
-        t.line(black, -7,24, -6,21);
-        t.part(brown, -w,16, -2,17, w,16, w,20, -1,21, -w,20);
-        t.line(saddle, -w + 1,17, -3,18, w - 1,17);
-        if (!back) {
-            const bx = profile ? 4 : -5;
-            t.box(ink, bx,17, 6,5);
-            t.box(gold, bx + 1,17, 4,4);
-            t.box(brown, bx + 2,18, 2,2);
-            t.line(gleam, bx + 1,17, bx + 3,17);
-        }
-        const strap = profile ? t.at(0,0,-1) : t;
-        strap.part(saddle, -8,0, -5,-1, w,16, w,20, w - 2,19);
-        strap.line(hide, -6,1, w - 1,17);
-        strap.line(gold, -5,4, w - 4,14);
-        strap.line(gleam, -2,6, 0,8);
-        for (let i = 4; i <= 12; i += 4) strap.dot(brown, round(-6 + i * (w + 6) / 17),i + 1);
-        satchel(t.at(profile ? -9 : 12, 22 + round(gait)));
-        if (!profile) {
-            if (!attack) arm(torso.at(-11,36,-1), 2, air ? 6 : 13 + round(gait * 4), false, false);
-            arm(torso.at(11,36), air ? 6 : 2, air ? 6 : 13 - round(gait * 4), false, false);
-        } else if (!attack) {
-            arm(torso.at(-1,36), air ? -9 : -round(gait * 9), air ? 5 : 13 - round(Math.abs(gait) * 4), false, false);
-        }
-        if (attack) {
-            const a = torso.at(profile ? 0 : -10, 36);
-            const x = (profile ? 4 : 6) + round(14 * cos(angle)), y = 2 + round(14 * sin(angle));
-            a.part(shade, -3,-2, 2,-2, x + 3,y, x,y + 3, x - 3,y + 1, -3,3);
-            a.line(skin, 0,0, x,y);
-            a.oval(ink, 0,0, 5);
-            a.oval(wool, 0,0, 4);
-            a.line(fold, -3,0, 0,-2, 2,-2);
-        }
-        if (back) scarf(torso.at(1,27), phase, moving || air);
-        const collar = torso.at(profile ? 2 : 0, 25);
-        collar.part(wine, -10,0, 7,-1, 10,2, 7,5, 0,9, -5,8, -10,5);
-        collar.fill(red, -9,1, 8,0, 8,3, 2,6, -3,7, -9,4);
-        collar.line(cherry, -7,4, -4,5, 0,5, 6,3);
-        collar.line(cherry, -3,8, 0,8, 4,6);
-        hair(torso.at(profile ? 1 : 0, back ? 1 : 0), back, profile, blink, frame % 4 < 2 ? 0 : -1);
-        if (attack && !back) blade(pivot, angle, attack);
     }
 
     function star(p, x, y, radius, c) {
@@ -529,26 +269,23 @@
     }
 
     const metrics = {
-        jules: {h:78, w: 45, margin: 6},
         guard: {h:50, w: 44, margin: 9},
         ink:   {h:48, w: 40, margin: 9},
         boss:  {h:104,w: 56, margin: 12}
     };
     const cache = new Map();
 
-    function sprite(kind, dir, frame, moving, attack, air, blink, flash) {
-        const key = [kind,dir,frame,+moving,attack,+air,+blink,+flash].join('|');
+    function sprite(kind, dir, frame, attack, flash) {
+        const key = [kind,dir,frame,attack,+flash].join('|');
         const cached = cache.get(key);
         if (cached) return cached;
         const { h, w, margin } = metrics[kind];
-        const striking = kind === 'jules' && attack > 0;
-        const ox = striking ? 64 : w, top = striking ? 24 : margin;
+        const ox = w, top = margin;
         const width = ox * 2, height = h + top * 2;
         const data = new Uint32Array(width * height);
         const p = brush(data, width, ox, top, dir === 'left' ? -1 : 1);
         const facing = dir === 'left' ? 'right' : dir;
         const phase = frame * pi / 4;
-        if (kind === 'jules') jules(p, facing, frame, moving, attack, air, blink);
         if (kind === 'ink') spirit(p, facing, phase, attack);
         if (kind === 'guard') guard(p, facing, phase, attack);
         if (kind === 'boss') cartographer(p, facing, phase, attack);
@@ -573,16 +310,13 @@
     }
 
     // x/y is the floor contact point. The caller controls vertical displacement
-    // and ground shadows. 'air' selects the tucked-leg pose during a jump.
-    function draw(ctx, kind, x, y, height, dir = 'down', time = 0, moving = false, attack = 0, air = false, flash = false) {
+    // and ground shadows.
+    function draw(ctx, kind, x, y, height, dir = 'down', time = 0, moving = false, attack = 0, flash = false) {
         if (!metrics[kind] || height <= 0) return;
-        const hero = kind === 'jules';
         const swing = attack > 0 ? Math.min(12, Math.ceil(12 * attack)) / 12 : 0;
-        const walking = !!(hero && moving && !swing && !air);
-        const blink = hero && !walking && !air && !swing && time % 4.7 > 4.55;
-        const hz = walking || (kind === 'guard' && moving) ? 13 : kind === 'ink' ? 9 : 6;
+        const hz = (kind === 'guard' && moving) ? 13 : kind === 'ink' ? 9 : 6;
         const frame = swing ? Math.floor(swing * 8) % 8 : Math.floor(time * hz) & 7;
-        const cel = sprite(kind, dir, frame, walking, swing, hero && !!air, blink, !!flash);
+        const cel = sprite(kind, dir, frame, swing, !!flash);
         const scale = height / metrics[kind].h;
         const smooth = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = false;
